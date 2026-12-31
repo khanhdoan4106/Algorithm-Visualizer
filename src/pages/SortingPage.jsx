@@ -2,11 +2,15 @@ import { useMemo, useState } from "react";
 import { Shuffle, Check } from "lucide-react";
 import Controls from "../components/Controls.jsx";
 import ComplexityPanel from "../components/ComplexityPanel.jsx";
+import Pseudocode from "../components/Pseudocode.jsx";
 import usePlayer from "../hooks/usePlayer.js";
 import { recordSort, SORT_ALGORITHMS } from "../algorithms/sorting.js";
 import { ARRAY_CASES, generateArray, parseArray } from "../generators/arrayGenerator.js";
 import { SORT_COMPLEXITY } from "../data/complexity.js";
-import { INK, GRAPHITE, HIGHLIGHT, REDPEN } from "../data/theme.js";
+import { SORT_PSEUDOCODE } from "../data/pseudocode.js";
+import { INK, GRAPHITE, HIGHLIGHT, PAPER, REDPEN } from "../data/theme.js";
+import Rich from "../components/Rich.jsx";
+import { t } from "../i18n.js";
 
 const MAX_SIZE = 60;
 
@@ -17,7 +21,7 @@ const BAR_STYLES = {
   compare: { background: HIGHLIGHT, boxShadow: `inset 0 0 0 2px ${INK}` },
   swap: { background: REDPEN },
   write: { background: REDPEN },
-  pivot: { background: "#ffffff", boxShadow: `inset 0 0 0 2px ${INK}` },
+  pivot: { background: PAPER, boxShadow: `inset 0 0 0 2px ${INK}` },
   sorted: { background: INK },
 };
 
@@ -71,7 +75,7 @@ export default function SortingPage() {
   return (
     <div className="grid gap-x-8 gap-y-6 lg:grid-cols-[minmax(0,1fr)_320px]">
       <div className="min-w-0 space-y-5">
-        <div className="seg" role="group" aria-label="Algorithm">
+        <div className="seg" role="group" aria-label={t("Algorithm")}>
           {Object.entries(SORT_ALGORITHMS).map(([key, { name }]) => (
             <button key={key} aria-pressed={algo === key} onClick={() => setAlgo(key)}>
               {name.replace(" Sort", "")}
@@ -79,11 +83,13 @@ export default function SortingPage() {
           ))}
         </div>
 
+        <p className="step-text text-lg font-medium leading-snug sm:text-xl" aria-live="polite">{step.message}</p>
+
         <div>
           <div
             className="graph-paper flex h-72 items-end gap-[2px] rounded-md border border-rule px-2 pt-6 sm:h-80"
             role="img"
-            aria-label={`Array of ${step.array.length} values`}
+            aria-label={t("Array of {0} values", step.array.length)}
           >
             {step.array.map((v, i) => (
               <div key={i} className="flex h-full min-w-0 flex-1 flex-col items-center justify-end">
@@ -99,32 +105,28 @@ export default function SortingPage() {
             {LEGEND.map(([k, label]) => (
               <li key={k} className="flex items-center gap-1.5">
                 <span className="inline-block h-3.5 w-3.5 rounded-sm" style={BAR_STYLES[k]} />
-                {label}
+                {t(label)}
               </li>
             ))}
           </ul>
         </div>
 
-        <section className="space-y-2" aria-live="polite">
-          <p className="text-lg font-medium leading-snug sm:text-xl">{step.message}</p>
-          <p className="text-sm text-muted">
-            <span className="font-semibold text-ink">{step.comparisons}</span> comparisons and{" "}
-            <span className="font-semibold text-ink">{step.swaps}</span> swaps or writes so far
-          </p>
-        </section>
+        <p className="text-sm text-muted">
+          <Rich text="{0} comparisons and {1} swaps or writes so far" values={[step.comparisons, step.swaps]} />
+        </p>
       </div>
 
       <aside className="space-y-6">
         <Controls player={player} />
 
-        <ComplexityPanel title={SORT_ALGORITHMS[algo].name} info={SORT_COMPLEXITY[algo]} />
+        <Pseudocode lines={SORT_PSEUDOCODE[algo]} tag={step.tag} />
 
         <section className="panel space-y-4">
-          <h2 className="panel-title mb-0">Input array</h2>
+          <h2 className="panel-title mb-0">{t("Input array")}</h2>
           <label className="block">
             <span className="label flex justify-between">
-              <span>Size</span>
-              <span className="text-ink">{size} values</span>
+              <span>{t("Size")}</span>
+              <span className="text-ink">{t("{0} values", size)}</span>
             </span>
             <input
               type="range"
@@ -140,7 +142,7 @@ export default function SortingPage() {
             />
           </label>
           <label className="block">
-            <span className="label">Starting order</span>
+            <span className="label">{t("Starting order")}</span>
             <select
               className="input w-full"
               value={kind}
@@ -151,17 +153,17 @@ export default function SortingPage() {
             >
               {Object.entries(ARRAY_CASES).map(([k, label]) => (
                 <option key={k} value={k}>
-                  {label}
+                  {t(label)}
                 </option>
               ))}
             </select>
           </label>
           <button className="btn w-full" onClick={() => regenerate()}>
-            <Shuffle size={15} /> New array
+            <Shuffle size={15} /> {t("New array")}
           </button>
           <div className="border-t border-rule pt-4">
             <label className="label" htmlFor="manual-array">
-              Or type your own values
+              {t("Or type your own values")}
             </label>
             <div className="flex gap-2">
               <input
@@ -175,7 +177,7 @@ export default function SortingPage() {
                 aria-describedby={error ? "manual-error" : undefined}
               />
               <button className="btn" onClick={applyManual}>
-                <Check size={15} /> Use these
+                <Check size={15} /> {t("Use these")}
               </button>
             </div>
             {error && (
@@ -185,6 +187,8 @@ export default function SortingPage() {
             )}
           </div>
         </section>
+
+        <ComplexityPanel title={SORT_ALGORITHMS[algo].name} info={SORT_COMPLEXITY[algo]} />
       </aside>
     </div>
   );

@@ -1,14 +1,16 @@
+import { t } from "../i18n.js";
+import Fold from "./Fold.jsx";
+
 // Complexity as a small textbook-style table: case on the left, notation set in math italics.
 export default function ComplexityPanel({ title, info }) {
   const rows = [
-    ["Best case", info.best],
-    ["Average case", info.average],
-    ["Worst case", info.worst],
-    ["Extra space", info.space],
+    [t("Best case"), info.best],
+    [t("Average case"), info.average],
+    [t("Worst case"), info.worst],
+    [t("Extra space"), info.space],
   ];
   return (
-    <section className="panel">
-      <h2 className="panel-title">{title} complexity</h2>
+    <Fold id="complexity" title={t("{0}: complexity", title)}>
       <table className="w-full text-sm">
         <tbody>
           {rows.map(([label, value]) => (
@@ -21,7 +23,7 @@ export default function ComplexityPanel({ title, info }) {
           ))}
         </tbody>
       </table>
-      {info.note && <p className="mt-3 text-sm leading-relaxed text-muted">{info.note}</p>}
-    </section>
+      {info.note && <p className="mt-3 text-sm leading-relaxed text-muted">{t(info.note)}</p>}
+    </Fold>
   );
 }

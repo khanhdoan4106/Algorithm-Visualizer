@@ -1,9 +1,13 @@
 // Number formatting helpers shared by the visualizers and charts.
 
-export const fmt = (x) => (Number.isInteger(x) ? String(x) : x.toFixed(1));
+import { getLang } from "../i18n.js";
 
-export const compact = (v) => new Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(v);
+const decimal = (s) => (getLang() === "vi" ? s.replace(".", ",") : s);
 
-export const full = (v) => new Intl.NumberFormat("en").format(v);
+export const fmt = (x) => (Number.isInteger(x) ? String(x) : decimal(x.toFixed(1)));
 
-export const ms = (v) => `${v.toFixed(2)} ms`;
+export const compact = (v) => new Intl.NumberFormat(getLang(), { notation: "compact", maximumFractionDigits: 1 }).format(v);
+
+export const full = (v) => new Intl.NumberFormat(getLang()).format(v);
+
+export const ms = (v) => `${decimal(v.toFixed(2))} ms`;

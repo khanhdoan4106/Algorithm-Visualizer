@@ -15,7 +15,11 @@ export function randomGraph(count) {
   const { width: W, height: H } = CANVAS;
   const cols = 4;
   const rows = 3;
-  const cells = Array.from({ length: cols * rows }, (_, i) => i).sort(() => Math.random() - 0.5);
+  const cells = Array.from({ length: cols * rows }, (_, i) => i);
+  for (let i = cells.length - 1; i > 0; i--) {
+    const j = randInt(0, i);
+    [cells[i], cells[j]] = [cells[j], cells[i]];
+  }
   const nodes = cells.slice(0, count).map((cell, i) => ({
     id: i + 1,
     label: LETTERS[i],

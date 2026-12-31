@@ -2,10 +2,43 @@
 @tailwind components;
 @tailwind utilities;
 
+:root {
+  color-scheme: light;
+  --paper: 255 255 255;
+  --ink: 27 29 34;
+  --graphite: 184 190 198;
+  --muted: 92 99 109;
+  --rule: 227 230 234;
+  --grid: 221 230 240;
+  --sheet: 247 249 252;
+  --redpen: 200 49 43;
+  --bfs: 43 95 180;
+  --page: 255 253 246;
+  --page-edge: 217 212 198;
+  --line: 214 221 230;
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: 22 24 29;
+  --ink: 236 238 242;
+  --graphite: 90 98 110;
+  --muted: 163 171 182;
+  --rule: 48 53 61;
+  --grid: 36 41 49;
+  --sheet: 29 32 38;
+  --redpen: 243 125 117;
+  --bfs: 122 166 236;
+  --page: 36 38 43;
+  --page-edge: 70 74 82;
+  --line: 58 63 72;
+}
+
 body {
   @apply bg-paper font-sans text-ink antialiased;
   font-feature-settings: "tnum" 1; /* step counters and tables line up */
 }
+
+nav { scrollbar-width: none; }
 
 :focus-visible {
   @apply outline outline-2 outline-offset-2 outline-ink;
@@ -19,6 +52,15 @@ body {
 .panel-title {
   @apply mb-3 text-[15px] font-semibold;
 }
+/* A panel that folds away: the title is the switch. */
+.fold > summary {
+  @apply flex cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-semibold;
+}
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary > svg { @apply shrink-0 text-muted transition-transform; }
+.fold > summary:hover > svg { @apply text-ink; }
+.fold[open] > summary { @apply mb-3; }
+.fold[open] > summary > svg { transform: rotate(180deg); }
 
 .btn {
   @apply inline-flex h-9 items-center justify-center gap-1.5 rounded-md border border-rule bg-paper px-3 text-sm font-medium transition-colors hover:border-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-rule;
@@ -46,6 +88,19 @@ body {
   @apply mb-1 block text-[13px] font-medium text-muted;
 }
 
+/* The paper colour is darker than the bar in the dark theme, so lift the choice instead. */
+:root[data-theme="dark"] .seg button[aria-pressed="true"] {
+  background: rgb(var(--rule));
+}
+
+/* The sentence for the current step. It keeps room for a long one, so the picture below stays still. */
+.step-text {
+  @apply flex min-h-[4.25rem] flex-col justify-end sm:min-h-[3.5rem];
+}
+.step-text.with-quiz {
+  @apply min-h-[13rem] sm:min-h-[11rem];
+}
+
 /* Big-O and other notation set like a textbook */
 .math {
   @apply font-math italic;
@@ -54,16 +109,80 @@ body {
 
 /* Graph-paper background for the drawing areas */
 .graph-paper {
-  background-color: #f7f9fc;
+  background-color: rgb(var(--sheet));
   background-image:
-    linear-gradient(#dde6f0 1px, transparent 1px),
-    linear-gradient(90deg, #dde6f0 1px, transparent 1px);
+    linear-gradient(rgb(var(--grid)) 1px, transparent 1px),
+    linear-gradient(90deg, rgb(var(--grid)) 1px, transparent 1px);
   background-size: 24px 24px;
   background-position: -1px -1px;
 }
 
+/* Pocket notebook for the pseudocode: wire binding on top, ruled paper, two more sheets below. */
+.notebook {
+  --row: 30px;
+  position: relative;
+  margin: 12px 0 8px;
+  padding: 26px 14px 12px 18px;
+  border-radius: 4px 4px 10px 10px;
+  font-size: 14px;
+  line-height: var(--row);
+  background: rgb(var(--page)) linear-gradient(rgb(var(--line)) 1px, transparent 1px) 0 22px / 100% var(--row);
+  box-shadow:
+    0 0 0 1px rgb(var(--page-edge)),
+    0 4px 0 -1px rgb(var(--page)), 0 4px 0 0 rgb(var(--page-edge)),
+    0 8px 0 -2px rgb(var(--page)), 0 8px 0 -1px rgb(var(--page-edge)),
+    0 14px 18px -8px rgb(0 0 0 / 0.22);
+}
+.notebook::before {
+  content: "";
+  position: absolute;
+  inset: -9px 10px auto;
+  height: 26px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='26'%3E%3Ccircle cx='10' cy='19' r='3.6' fill='%23454b55'/%3E%3Cpath d='M8.4 19V5a1.6 1.6 0 0 1 3.2 0v14' fill='none' stroke='%23727a86' stroke-width='2.6'/%3E%3Cpath d='M8.1 18V5' stroke='%23c9ced6' stroke-width='.9'/%3E%3C/svg%3E") space 0 0;
+}
+.notebook .marker {
+  margin: 0 -5px;
+  padding: 2px 5px;
+  border-radius: 3px 8px 4px 9px;
+  background: #ffd84d;
+  color: #1b1d22;
+  font-weight: 500;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
 input[type="range"] {
-  accent-color: #1b1d22;
+  accent-color: rgb(var(--ink));
+}
+
+/* Tree page: nodes and edges glide to their new places, so a rotation can be followed. */
+.tree-move {
+  transition: transform 0.35s ease, d 0.35s ease;
+}
+
+@media (max-width: 1023px) {
+  html { scroll-padding-bottom: 80px; }
+  .transport {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 20;
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgb(var(--rule));
+    background: rgb(var(--paper));
+  }
+}
+
+/* Fingers need more room than a mouse pointer. */
+@media (pointer: coarse), (max-width: 640px) {
+  .btn, .input { min-height: 40px; }
+  .btn.w-9 { width: 44px; }
+  .seg button { height: 38px; }
+  .tap { min-height: 40px; }
+  .tap.items-start { padding-top: 6px; }
+  .tap input { width: 20px; height: 20px; }
+  input[type="range"] { height: 32px; }
+  .fold > summary { min-height: 40px; }
+  .fold[open] > summary { margin-bottom: 4px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,7 @@
 // Sorting algorithms written against a small "context" object, so the same code can either
 // record visual snapshots (recordSort) or just count operations for benchmarks (countSort).
+import { t } from "../i18n.js";
+
 
 function bubbleSort(c) {
   const n = c.a.length;
@@ -30,6 +32,15 @@ function selectionSort(c) {
   c.markAll();
 }
 
+// Written with swaps (instead of shifting) so every move is visible as one step.
+function insertionSort(c) {
+  const n = c.a.length;
+  for (let i = 1; i < n; i++) {
+    for (let j = i; j > 0 && c.compare(j - 1, j) > 0; j--) c.swap(j - 1, j);
+  }
+  c.markAll();
+}
+
 function mergeSort(c) {
   const a = c.a;
   const aux = new Array(a.length);
@@ -38,8 +49,8 @@ function mergeSort(c) {
     let i = lo;
     let j = mid + 1;
     for (let k = lo; k <= hi; k++) {
-      if (i > mid) c.write(k, aux[j++]);
-      else if (j > hi) c.write(k, aux[i++]);
+      if (i > mid) c.write(k, aux[j++], "rest");
+      else if (j > hi) c.write(k, aux[i++], "rest");
       else if (c.compareValues(aux[i], aux[j], [i, j]) <= 0) c.write(k, aux[i++]);
       else c.write(k, aux[j++]);
     }
@@ -72,7 +83,7 @@ function quickSort(c) {
         i++;
       }
     }
-    if (i !== hi) c.swap(i, hi);
+    if (i !== hi) c.swap(i, hi, "place");
     c.markSorted(i);
     stack.push([i + 1, hi]);
     stack.push([lo, i - 1]);
@@ -96,7 +107,7 @@ function heapSort(c) {
   };
   for (let i = Math.floor(n / 2) - 1; i >= 0; i--) siftDown(i, n);
   for (let end = n - 1; end > 0; end--) {
-    c.swap(0, end);
+    c.swap(0, end, "extract");
     c.markSorted(end);
     siftDown(0, end);
   }
@@ -106,6 +117,7 @@ function heapSort(c) {
 export const SORT_ALGORITHMS = {
   bubble: { name: "Bubble Sort", fn: bubbleSort },
   selection: { name: "Selection Sort", fn: selectionSort },
+  insertion: { name: "Insertion Sort", fn: insertionSort },
   merge: { name: "Merge Sort", fn: mergeSort },
   quick: { name: "Quick Sort", fn: quickSort },
   heap: { name: "Heap Sort", fn: heapSort },
@@ -117,44 +129,45 @@ export function recordSort(key, input) {
   const sorted = new Set();
   let comparisons = 0;
   let swaps = 0;
-  const snap = (type, indices, message) =>
-    steps.push({ array: [...a], type, indices, sorted: [...sorted], comparisons, swaps, message });
+  // tag names the pseudocode line behind this step (see data/pseudocode.js)
+  const snap = (type, indices, message, tag = type) =>
+    steps.push({ array: [...a], type, tag, indices, sorted: [...sorted], comparisons, swaps, message });
 
   const c = {
     a,
     compare(i, j) {
       comparisons++;
-      snap("compare", [i, j], `Compare a[${i}] = ${a[i]} with a[${j}] = ${a[j]}.`);
+      snap("compare", [i, j], t("Compare a[{0}] = {1} with a[{2}] = {3}.", i, a[i], j, a[j]));
       return a[i] - a[j];
     },
     compareValues(x, y, indices) {
       comparisons++;
-      snap("compare", indices, `Compare ${x} with ${y}.`);
+      snap("compare", indices, t("Compare {0} with {1}.", x, y));
       return x - y;
     },
-    swap(i, j) {
+    swap(i, j, tag) {
       swaps++;
       [a[i], a[j]] = [a[j], a[i]];
-      snap("swap", [i, j], `Swap positions ${i} and ${j}.`);
+      snap("swap", [i, j], t("Swap positions {0} and {1}.", i, j), tag);
     },
-    write(k, v) {
+    write(k, v, tag) {
       swaps++;
       a[k] = v;
-      snap("write", [k], `Write ${v} into position ${k}.`);
+      snap("write", [k], t("Write {0} into position {1}.", v, k), tag);
     },
     pivot(p) {
-      snap("pivot", [p], `Choose pivot a[${p}] = ${a[p]}.`);
+      snap("pivot", [p], t("Choose pivot a[{0}] = {1}.", p, a[p]));
     },
     markSorted(i) {
       sorted.add(i);
     },
     markAll() {
       a.forEach((_, i) => sorted.add(i));
-      snap("done", [], `Sorted! ${comparisons} comparisons, ${swaps} swaps/writes.`);
+      snap("done", [], t("Sorted: {0} comparisons, {1} swaps or writes.", comparisons, swaps));
     },
   };
 
-  snap("start", [], "Initial array.");
+  snap("start", [], t("Initial array."));
   SORT_ALGORITHMS[key].fn(c);
   return steps;
 }
@@ -175,9 +188,9 @@ export function countSort(key, input) {
     },
     swap(i, j) {
       swaps++;
-      const t = a[i];
+      const kept = a[i];
       a[i] = a[j];
-      a[j] = t;
+      a[j] = kept;
     },
     write(k, v) {
       swaps++;

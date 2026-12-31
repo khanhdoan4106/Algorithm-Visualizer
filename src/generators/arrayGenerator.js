@@ -1,3 +1,5 @@
+import { t } from "../i18n.js";
+
 export const ARRAY_CASES = {
   random: "Random",
   ascending: "Ascending (already sorted)",
@@ -40,11 +42,11 @@ export function generateArray(n, kind, max = 100) {
 // Parses "5, 3 8;1" into [5, 3, 8, 1]. Returns { array } or { error }.
 export function parseArray(text, maxLength) {
   const parts = text.split(/[\s,;]+/).filter(Boolean);
-  if (parts.length < 2) return { error: "Enter at least 2 numbers." };
-  if (parts.length > maxLength) return { error: `At most ${maxLength} numbers.` };
+  if (parts.length < 2) return { error: t("Enter at least 2 numbers.") };
+  if (parts.length > maxLength) return { error: t("At most {0} numbers.", maxLength) };
   const array = parts.map(Number);
   if (array.some((x) => !Number.isInteger(x) || x < 1 || x > 999)) {
-    return { error: "Use whole numbers between 1 and 999." };
+    return { error: t("Use whole numbers between 1 and 999.") };
   }
   return { array };
 }

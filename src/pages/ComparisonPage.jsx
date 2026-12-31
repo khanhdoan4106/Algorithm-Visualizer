@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Play, Loader2 } from "lucide-react";
 import {
   Bar,
@@ -20,9 +20,14 @@ import { ARRAY_CASES, generateArray } from "../generators/arrayGenerator.js";
 import { randomLargeGraph } from "../generators/graphGenerator.js";
 import { compact, full, ms } from "../utils/format.js";
 
-import { SORT_COLORS, GRAPH_COLORS, MUTED, RULE } from "../data/theme.js";
+import { SORT_COLORS, GRAPH_COLORS, INK, MUTED, PAPER, RULE } from "../data/theme.js";
+import { t } from "../i18n.js";
 
 const AXIS = { fontSize: 12, fill: MUTED };
+const TIP = {
+  contentStyle: { background: PAPER, border: `1px solid ${RULE}`, borderRadius: 6, color: INK, fontSize: 13 },
+  itemStyle: { color: INK },
+};
 const shortName = (name) => name.replace(" Sort", "");
 
 const clamp = (v, lo, hi, dflt) => Math.max(lo, Math.min(hi, Math.round(Number(v) || dflt)));
@@ -54,7 +59,7 @@ function SortBenchmark() {
 
   const run = () => {
     setRunning(true);
-    defer(() => {
+    const timer = defer(() => {
       const n = clamp(size, 10, 10000, 2000);
       const max = Math.max(100, n);
       const input = generateArray(n, kind, max);
@@ -75,34 +80,37 @@ function SortBenchmark() {
       setResult({ rows, growth, n, kind });
       setRunning(false);
     });
+    return () => clearTimeout(timer);
   };
 
   const fastest = result && result.rows.reduce((a, b) => (b.time < a.time ? b : a));
 
+  useEffect(run, []); // a first result, so the page does not open empty
+
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">Sorting algorithms benchmark</h2>
-        <p className="mt-1 text-sm text-muted">All five algorithms sort the same input array.</p>
+        <h2 className="text-xl font-semibold tracking-tight">{t("Sorting algorithms benchmark")}</h2>
+        <p className="mt-1 text-sm text-muted">{t("All six algorithms sort the same input array.")}</p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="label">Array size, 10 to 10,000</label>
-          <input type="number" className="input w-32" value={size} onChange={(e) => setSize(e.target.value)} />
+          <label className="label" htmlFor="bench-size">{t("Array size, 10 to {0}", full(10000))}</label>
+          <input id="bench-size" type="number" className="input w-32" value={size} onChange={(e) => setSize(e.target.value)} />
         </div>
         <div>
-          <label className="label">Starting order</label>
-          <select className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
+          <label className="label" htmlFor="bench-kind">{t("Starting order")}</label>
+          <select id="bench-kind" className="input" value={kind} onChange={(e) => setKind(e.target.value)}>
             {Object.entries(ARRAY_CASES).map(([k, label]) => (
               <option key={k} value={k}>
-                {label}
+                {t(label)}
               </option>
             ))}
           </select>
         </div>
         <button className="btn btn-primary" onClick={run} disabled={running}>
           {running ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
-          {running ? "Running" : "Run benchmark"}
+          {running ? t("Running") : t("Run benchmark")}
         </button>
       </div>
 
@@ -112,11 +120,11 @@ function SortBenchmark() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-ink text-left text-[13px] font-medium text-muted">
-                  <th className="py-2 pr-4 font-medium">Algorithm</th>
-                  <th className="py-2 pr-4 text-right font-medium">Comparisons</th>
-                  <th className="py-2 pr-4 text-right font-medium">Swaps / writes</th>
-                  <th className="py-2 pr-4 text-right font-medium">Time</th>
-                  <th className="py-2 pr-4 font-medium">Average complexity</th>
+                  <th className="py-2 pr-4 font-medium">{t("Algorithm")}</th>
+                  <th className="py-2 pr-4 text-right font-medium">{t("Comparisons")}</th>
+                  <th className="py-2 pr-4 text-right font-medium">{t("Swaps / writes")}</th>
+                  <th className="py-2 pr-4 text-right font-medium">{t("Time")}</th>
+                  <th className="py-2 pr-4 font-medium">{t("Average complexity")}</th>
                 </tr>
               </thead>
               <tbody>
@@ -128,7 +136,7 @@ function SortBenchmark() {
                         style={{ background: SORT_COLORS[r.name] }}
                       />
                       {r.name}
-                      {r === fastest && <span className="ml-2 text-[13px] font-normal text-muted">fastest this run</span>}
+                      {r === fastest && <span className="ml-2 text-[13px] font-normal text-muted">{t("fastest this run")}</span>}
                     </td>
                     <td className="py-2 pr-4 text-right">{full(r.comparisons)}</td>
                     <td className="py-2 pr-4 text-right">{full(r.swaps)}</td>
@@ -139,32 +147,32 @@ function SortBenchmark() {
               </tbody>
             </table>
             <p className="mt-2 text-[13px] text-muted">
-              n = {full(result.n)}, {ARRAY_CASES[result.kind].toLowerCase()}. Operation counts are exact; times are
-              measured in your browser and change between runs.
+              n = {full(result.n)}, {t(ARRAY_CASES[result.kind]).toLowerCase()}.{" "}
+              {t("Operation counts are exact; times are measured in your browser and change between runs.")}
             </p>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <ChartCard title="Comparisons">
+            <ChartCard title={t("Comparisons")}>
               <BarChart data={result.rows}>
                 <CartesianGrid stroke={RULE} vertical={false} />
                 <XAxis dataKey="name" tickFormatter={shortName} tick={AXIS} interval={0} tickLine={false} />
                 <YAxis tickFormatter={compact} tick={AXIS} width={50} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(v) => full(v)} cursor={{ fill: RULE, opacity: 0.5 }} />
-                <Bar dataKey="comparisons" name="Comparisons" radius={[3, 3, 0, 0]}>
+                <Tooltip {...TIP} formatter={(v) => full(v)} cursor={{ fill: RULE, opacity: 0.5 }} />
+                <Bar dataKey="comparisons" name={t("Comparisons")} radius={[3, 3, 0, 0]}>
                   {result.rows.map((r) => (
                     <Cell key={r.key} fill={SORT_COLORS[r.name]} />
                   ))}
                 </Bar>
               </BarChart>
             </ChartCard>
-            <ChartCard title="Running time, ms">
+            <ChartCard title={t("Running time, ms")}>
               <BarChart data={result.rows}>
                 <CartesianGrid stroke={RULE} vertical={false} />
                 <XAxis dataKey="name" tickFormatter={shortName} tick={AXIS} interval={0} tickLine={false} />
                 <YAxis tick={AXIS} width={50} axisLine={false} tickLine={false} />
-                <Tooltip formatter={(v) => ms(v)} cursor={{ fill: RULE, opacity: 0.5 }} />
-                <Bar dataKey="time" name="Time" radius={[3, 3, 0, 0]}>
+                <Tooltip {...TIP} formatter={(v) => ms(v)} cursor={{ fill: RULE, opacity: 0.5 }} />
+                <Bar dataKey="time" name={t("Time")} radius={[3, 3, 0, 0]}>
                   {result.rows.map((r) => (
                     <Cell key={r.key} fill={SORT_COLORS[r.name]} />
                   ))}
@@ -173,14 +181,14 @@ function SortBenchmark() {
             </ChartCard>
           </div>
           <ChartCard
-            title="Comparisons as n grows"
-            note="Log scale, so the O(n log n) algorithms stay visible next to the O(n²) ones."
+            title={t("Comparisons as n grows")}
+            note={t("Log scale, so the O(n log n) algorithms stay visible next to the O(n²) ones.")}
           >
             <LineChart data={result.growth}>
               <CartesianGrid stroke={RULE} />
               <XAxis dataKey="n" tick={AXIS} tickFormatter={full} tickLine={false} />
               <YAxis scale="log" domain={["auto", "auto"]} tickFormatter={compact} tick={AXIS} width={50} axisLine={false} tickLine={false} />
-              <Tooltip formatter={(v) => full(v)} labelFormatter={(n) => `n = ${full(n)}`} />
+              <Tooltip {...TIP} formatter={(v) => full(v)} labelFormatter={(n) => `n = ${full(n)}`} />
               <Legend wrapperStyle={{ fontSize: 13 }} iconType="plainline" />
               {Object.values(SORT_ALGORITHMS).map(({ name }) => (
                 <Line key={name} dataKey={name} stroke={SORT_COLORS[name]} strokeWidth={2} dot={{ r: 3 }} isAnimationActive={false} />
@@ -208,40 +216,43 @@ function GraphBenchmark() {
 
   const run = () => {
     setRunning(true);
-    defer(() => {
+    const timer = defer(() => {
       const n = clamp(nodes, 10, 20000, 5000);
       const d = clamp(degree, 2, 10, 4);
       const { adj, edgeCount } = randomLargeGraph(n, d);
       const bfs = bfsStats(adj, 0);
       const dfs = dfsStats(adj, 0);
-      const chart = GRAPH_METRICS.map(([key, label]) => ({ metric: label, BFS: bfs[key], DFS: dfs[key] }));
+      const chart = GRAPH_METRICS.map(([key, label]) => ({ metric: t(label), BFS: bfs[key], DFS: dfs[key] }));
       setNodes(n);
       setDegree(d);
       setResult({ n, edgeCount, bfs, dfs, chart });
       setRunning(false);
     });
+    return () => clearTimeout(timer);
   };
+
+  useEffect(run, []); // a first result, so the page does not open empty
 
   return (
     <section className="space-y-5">
       <div>
-        <h2 className="text-xl font-semibold tracking-tight">BFS vs DFS on a large random graph</h2>
+        <h2 className="text-xl font-semibold tracking-tight">{t("BFS vs DFS on a large random graph")}</h2>
         <p className="mt-1 text-sm text-muted">
-          Both traversals start from node 0 of the same connected, undirected random graph.
+          {t("Both traversals start from node 0 of the same connected, undirected random graph.")}
         </p>
       </div>
       <div className="flex flex-wrap items-end gap-3">
         <div>
-          <label className="label">Nodes, 10 to 20,000</label>
-          <input type="number" className="input w-32" value={nodes} onChange={(e) => setNodes(e.target.value)} />
+          <label className="label" htmlFor="bench-nodes">{t("Nodes, 10 to {0}", full(20000))}</label>
+          <input id="bench-nodes" type="number" className="input w-32" value={nodes} onChange={(e) => setNodes(e.target.value)} />
         </div>
         <div>
-          <label className="label">Average degree, 2 to 10</label>
-          <input type="number" className="input w-24" value={degree} onChange={(e) => setDegree(e.target.value)} />
+          <label className="label" htmlFor="bench-degree">{t("Average degree, 2 to 10")}</label>
+          <input id="bench-degree" type="number" className="input w-24" value={degree} onChange={(e) => setDegree(e.target.value)} />
         </div>
         <button className="btn btn-primary" onClick={run} disabled={running}>
           {running ? <Loader2 size={16} className="animate-spin" /> : <Play size={16} />}
-          {running ? "Running" : "Run benchmark"}
+          {running ? t("Running") : t("Run benchmark")}
         </button>
       </div>
 
@@ -251,7 +262,7 @@ function GraphBenchmark() {
             <table className="w-full text-sm">
               <thead>
                 <tr className="border-b border-ink text-left text-[13px] font-medium text-muted">
-                  <th className="py-2 pr-4 font-medium">Metric</th>
+                  <th className="py-2 pr-4 font-medium">{t("Metric")}</th>
                   <th className="py-2 pr-4 text-right font-medium">BFS</th>
                   <th className="py-2 pr-4 text-right font-medium">DFS</th>
                 </tr>
@@ -259,30 +270,29 @@ function GraphBenchmark() {
               <tbody>
                 {GRAPH_METRICS.map(([key, label]) => (
                   <tr key={key} className="border-b border-rule">
-                    <td className="py-2 pr-4">{label}</td>
+                    <td className="py-2 pr-4">{t(label)}</td>
                     <td className="py-2 pr-4 text-right">{full(result.bfs[key])}</td>
                     <td className="py-2 pr-4 text-right">{full(result.dfs[key])}</td>
                   </tr>
                 ))}
                 <tr className="border-b border-rule">
-                  <td className="py-2 pr-4">Time</td>
+                  <td className="py-2 pr-4">{t("Time")}</td>
                   <td className="py-2 pr-4 text-right">{ms(result.bfs.time)}</td>
                   <td className="py-2 pr-4 text-right">{ms(result.dfs.time)}</td>
                 </tr>
               </tbody>
             </table>
             <p className="mt-2 text-[13px] leading-relaxed text-muted">
-              Graph: {full(result.n)} nodes, {full(result.edgeCount)} edges. Both run in O(V + E) and visit every node.
-              BFS stays shallow (depth ≈ log V) while DFS goes very deep; their frontier (queue vs. stack) sizes show
-              the different memory behaviour.
+              {t("Graph: {0} nodes, {1} edges.", full(result.n), full(result.edgeCount))}{" "}
+              {t("Both run in O(V + E) and visit every node. BFS stays shallow (depth ≈ log V) while DFS goes very deep; the sizes of their queue and stack show how differently they use memory.")}
             </p>
           </div>
-          <ChartCard title="BFS vs DFS">
+          <ChartCard title={t("BFS vs DFS")}>
             <BarChart data={result.chart}>
               <CartesianGrid stroke={RULE} vertical={false} />
               <XAxis dataKey="metric" tick={AXIS} interval={0} tickLine={false} />
               <YAxis tickFormatter={compact} tick={AXIS} width={50} axisLine={false} tickLine={false} />
-              <Tooltip formatter={(v) => full(v)} cursor={{ fill: RULE, opacity: 0.5 }} />
+              <Tooltip {...TIP} formatter={(v) => full(v)} cursor={{ fill: RULE, opacity: 0.5 }} />
               <Legend wrapperStyle={{ fontSize: 13 }} />
               <Bar dataKey="BFS" fill={GRAPH_COLORS.BFS} radius={[3, 3, 0, 0]} />
               <Bar dataKey="DFS" fill={GRAPH_COLORS.DFS} radius={[3, 3, 0, 0]} />
