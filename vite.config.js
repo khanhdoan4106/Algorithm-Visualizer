@@ -25,17 +25,18 @@ export default defineConfig({
             extend: {
               // Palette taken from algorithm textbooks: ink on white graph paper,
               // CLRS vertex colours (white / gray / black), a highlighter for the
-              // current step and a red pen for the final answer.
+              // current step and a red pen for the final answer. The values, light and
+              // dark, are the CSS variables at the top of src/index.css.
               colors: {
-                paper: "#ffffff",
-                ink: "#1b1d22",
-                graphite: "#b8bec6",
-                muted: "#5c636d",
-                rule: "#e3e6ea",
-                grid: "#dde6f0",
-                sheet: "#f7f9fc",
+                paper: "rgb(var(--paper) / <alpha-value>)",
+                ink: "rgb(var(--ink) / <alpha-value>)",
+                graphite: "rgb(var(--graphite) / <alpha-value>)",
+                muted: "rgb(var(--muted) / <alpha-value>)",
+                rule: "rgb(var(--rule) / <alpha-value>)",
+                sheet: "rgb(var(--sheet) / <alpha-value>)",
                 highlight: "#ffd84d",
-                redpen: "#c8312b",
+                marked: "#1b1d22",
+                redpen: "rgb(var(--redpen) / <alpha-value>)",
               },
               fontFamily: {
                 sans: ['"IBM Plex Sans"', "system-ui", "sans-serif"],
