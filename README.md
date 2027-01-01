@@ -5,7 +5,9 @@ sorting (Bubble, Selection, Insertion, Merge, Quick, Heap), search trees (BST, A
 dynamic programming, built with React + Vite + Tailwind CSS. Fonts (IBM Plex Sans, Source Serif 4) are
 self-hosted through Fontsource.
 
-**Live demo:** https://khanhdoan4106.github.io/Algorithm-Visualizer/
+## [▶ Open the live demo](https://khanhdoan4106.github.io/Algorithm-Visualizer/)
+
+[![Breadth-first search halfway through, with the pseudocode line highlighted](docs/screenshot.png)](https://khanhdoan4106.github.io/Algorithm-Visualizer/)
 
 ## Features
 
@@ -60,6 +62,7 @@ npm test         # checks every algorithm on random inputs
 ```
 .
 ├── .github/workflows/deploy.yml   # build & deploy to GitHub Pages on every push to main
+├── docs/screenshot.png            # picture in this README
 ├── public/                        # static files copied as-is (favicon)
 ├── src/
 │   ├── algorithms/
